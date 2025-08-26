@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Interactive Task Manager</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      margin: 0;
+      background: linear-gradient(to right, #f0f2f5, #dce1e6);
+    }
+
+    .wrap {
+      max-width: 1000px;
+      margin: 30px auto;
+      padding: 20px;
+    }
+
+    h1 {
+      text-align: center;
+      color: #333;
+      margin-bottom: 25px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 25px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .controls input[type="text"],
+    .controls select {
+      padding: 10px 12px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 1em;
+      background: #fff;
+      box-shadow: 1px 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .controls input[type="text"] {
+      flex: 2 1 200px;
+    }
+
+    .controls select {
+      flex: 1 1 100px;
+    }
+
+    .controls button {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 8px;
+      background: #007bff;
+      color: white;
+      cursor: pointer;
+      font-size: 1em;
+      transition: background 0.2s ease;
+    }
+
+    .controls button:hover {
+      background: #0056b3;
+    }
+
+    .board {
+      display: flex;
+      gap: 20px;
+      justify-content: space-between;
+    }
+
+    .column {
+      flex: 1;
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 15px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .column h2 {
+      text-align: center;
+      margin-bottom: 15px;
+      font-size: 1.3em;
+      color: #444;
+    }
+
+    .list {
+      flex: 1;
+      min-height: 120px;
+      padding: 10px;
+      border-radius: 8px;
+      border: 2px dashed #ccc;
+      background: #f9f9f9;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .list.drop-hover {
+      background: #e8f0ff;
+      border-color: #4a90e2;
+    }
+
+    .task {
+      background: #fff;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      cursor: grab;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.95em;
+    }
+
+    .task::before {
+      content: '';
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .low::before {
+      background-color: green;
+    }
+
+    .medium::before {
+      background-color: orange;
+    }
+
+    .high::before {
+      background-color: red;
+    }
+
+    @media (max-width: 768px) {
+      .board {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Interactive Task Manager</h1>
+
+    <div class="controls">
+      <input id="taskInput" type="text" placeholder="New task..." />
+      <select id="priority">
+        <option value="low">Low</option>
+        <option value="medium">Medium</option>
+        <option value="high">High</option>
+      </select>
+      <button id="addBtn">Add</button>
+      <input id="searchInput" type="text" placeholder="Search tasks..." />
+      <button id="clearBtn" style="background: #6c757d;">Clear</button>
+    </div>
+
+    <div class="board">
+      <section class="column">
+        <h2>To Do</h2>
+        <div class="list dropzone" id="todo"></div>
+      </section>
+      <section class="column">
+        <h2>In Progress</h2>
+        <div class="list dropzone" id="progress"></div>
+      </section>
+      <section class="column">
+        <h2>Done</h2>
+        <div class="list dropzone" id="done"></div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    var draggedTask = null;
+
+    function createTask(text, priority) {
+      var task = document.createElement("div");
+      task.className = "task " + priority;
+      task.textContent = text;
+      task.draggable = true;
+
+      task.addEventListener("dragstart", function () {
+        draggedTask = task;
+        task.style.opacity = "0.5";
+      });
+
+      task.addEventListener("dragend", function () {
+        draggedTask = null;
+        task.style.opacity = "1";
+      });
+
+      return task;
+    }
+
+    function setupDropZone(zone) {
+      zone.addEventListener("dragover", function (event) {
+        event.preventDefault();
+        zone.classList.add("drop-hover");
+      });
+
+      zone.addEventListener("dragleave", function () {
+        zone.classList.remove("drop-hover");
+      });
+
+      zone.addEventListener("drop", function (event) {
+        event.preventDefault();
+        zone.classList.remove("drop-hover");
+        if (draggedTask != null) {
+          zone.appendChild(draggedTask);
+        }
+      });
+    }
+
+    var zones = document.getElementsByClassName("dropzone");
+    for (var i = 0; i < zones.length; i++) {
+      setupDropZone(zones[i]);
+    }
+
+    var addBtn = document.getElementById("addBtn");
+    var taskInput = document
